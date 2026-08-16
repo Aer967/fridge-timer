@@ -1,0 +1,702 @@
+<!DOCTYPE html>
+<html lang="zh">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=yes">
+  <meta name="theme-color" content="#2c6e4a">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta name="apple-mobile-web-app-title" content="鲜度管家">
+  <title>冰箱食物倒计时 · 鲜度管家</title>
+  
+  <!-- PWA Manifest -->
+  <link rel="manifest" href="manifest.json">
+  <link rel="apple-touch-icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🧊</text></svg>">
+  
+  <style>
+    * {
+      margin: 0;
+      padding: 0;
+      box-sizing: border-box;
+      font-family: system-ui, -apple-system, 'Segoe UI', Roboto, 'Helvetica Neue', sans-serif;
+    }
+
+    body {
+      background: linear-gradient(145deg, #eef6f0 0%, #d9e8df 100%);
+      min-height: 100vh;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      padding: 16px;
+      margin: 0;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    .app-container {
+      width: 100%;
+      max-width: 480px;
+      background: #f9fcf9;
+      border-radius: 40px;
+      box-shadow: 0 25px 50px -12px rgba(0, 30, 20, 0.3), 0 6px 18px rgba(0, 0, 0, 0.08);
+      padding: 24px 20px 32px;
+      border: 1px solid rgba(255, 255, 255, 0.7);
+      backdrop-filter: blur(18px);
+      -webkit-backdrop-filter: blur(18px);
+    }
+
+    h1 {
+      font-size: 2.2rem;
+      font-weight: 700;
+      letter-spacing: -0.5px;
+      color: #1e3a2b;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      margin-bottom: 8px;
+    }
+
+    .subhead {
+      font-size: 0.9rem;
+      color: #4f6b5a;
+      margin-bottom: 24px;
+      font-weight: 500;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .subhead span {
+      background: #d0e6d9;
+      padding: 4px 12px;
+      border-radius: 30px;
+      font-size: 0.8rem;
+      color: #1d3a28;
+    }
+
+    .input-area {
+      background: white;
+      border-radius: 28px;
+      padding: 18px 16px;
+      box-shadow: inset 0 2px 6px rgba(0,0,0,0.02), 0 8px 18px rgba(0, 40, 20, 0.08);
+      margin-bottom: 28px;
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+    }
+
+    .input-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+      align-items: center;
+    }
+
+    .food-input {
+      flex: 2 1 180px;
+      padding: 14px 18px;
+      border: 2px solid #dcebe2;
+      border-radius: 30px;
+      font-size: 1rem;
+      background: #f6fbf8;
+      transition: all 0.2s;
+      outline: none;
+      color: #1e3a2b;
+      font-weight: 500;
+    }
+
+    .food-input:focus {
+      border-color: #4c9b6f;
+      background: white;
+      box-shadow: 0 0 0 4px rgba(76, 155, 111, 0.15);
+    }
+
+    .days-input {
+      width: 100px;
+      padding: 14px 12px;
+      border: 2px solid #dcebe2;
+      border-radius: 30px;
+      font-size: 1rem;
+      text-align: center;
+      background: #f6fbf8;
+      outline: none;
+      font-weight: 600;
+      color: #1e3a2b;
+    }
+
+    .days-input:focus {
+      border-color: #4c9b6f;
+      background: white;
+    }
+
+    .add-btn {
+      background: #2c6e4a;
+      border: none;
+      color: white;
+      font-weight: 700;
+      font-size: 1rem;
+      padding: 14px 24px;
+      border-radius: 40px;
+      cursor: pointer;
+      transition: all 0.2s;
+      box-shadow: 0 8px 16px -6px #1e4d33;
+      letter-spacing: 0.3px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      white-space: nowrap;
+    }
+
+    .add-btn:active {
+      transform: scale(0.96);
+      background: #1f5336;
+      box-shadow: 0 4px 10px -2px #1e4d33;
+    }
+
+    .filter-bar {
+      display: flex;
+      gap: 8px;
+      margin-bottom: 18px;
+      flex-wrap: wrap;
+    }
+
+    .filter-chip {
+      background: #e3efe8;
+      border: 1px solid #c4dacc;
+      border-radius: 40px;
+      padding: 8px 18px;
+      font-size: 0.85rem;
+      font-weight: 600;
+      color: #1e3a2b;
+      cursor: pointer;
+      transition: all 0.2s;
+      user-select: none;
+      -webkit-user-select: none;
+    }
+
+    .filter-chip.active {
+      background: #2c6e4a;
+      color: white;
+      border-color: #2c6e4a;
+      box-shadow: 0 4px 10px rgba(44, 110, 74, 0.3);
+    }
+
+    .food-list {
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+      max-height: 420px;
+      overflow-y: auto;
+      padding-right: 4px;
+      -webkit-overflow-scrolling: touch;
+    }
+
+    .food-item {
+      background: white;
+      border-radius: 24px;
+      padding: 16px 18px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      box-shadow: 0 6px 14px rgba(0, 0, 0, 0.05);
+      border: 1px solid #ebf3ee;
+      transition: transform 0.15s ease;
+    }
+
+    .food-info {
+      flex: 1;
+      min-width: 0;
+    }
+
+    .food-name {
+      font-weight: 700;
+      font-size: 1.2rem;
+      color: #1d3b2a;
+      word-break: break-word;
+      margin-bottom: 6px;
+    }
+
+    .expiry-date {
+      font-size: 0.8rem;
+      color: #5f7567;
+      background: #edf5f0;
+      padding: 5px 12px;
+      border-radius: 20px;
+      display: inline-block;
+      margin-bottom: 8px;
+    }
+
+    .countdown-badge {
+      font-weight: 700;
+      font-size: 1rem;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      background: #f2faf5;
+      padding: 6px 14px;
+      border-radius: 26px;
+      width: fit-content;
+    }
+
+    .urgent {
+      color: #b13e3e;
+      background: #ffe5e5;
+    }
+    .warning {
+      color: #a86f13;
+      background: #fff1d6;
+    }
+    .safe {
+      color: #1c6b3f;
+      background: #dcf5e3;
+    }
+    .expired {
+      color: #9c1f1f;
+      background: #fdd9d9;
+      font-weight: 800;
+    }
+
+    .delete-btn {
+      background: transparent;
+      border: none;
+      font-size: 1.8rem;
+      line-height: 1;
+      color: #9bb5a5;
+      cursor: pointer;
+      padding: 12px 8px;
+      transition: color 0.2s;
+      flex-shrink: 0;
+      min-width: 44px;
+      min-height: 44px;
+    }
+
+    .delete-btn:hover {
+      color: #d64545;
+    }
+
+    .empty-message {
+      text-align: center;
+      padding: 40px 20px;
+      color: #6a8173;
+      font-weight: 500;
+      background: #f3f9f5;
+      border-radius: 32px;
+      border: 2px dashed #bcd6c5;
+    }
+
+    .reset-btn {
+      background: transparent;
+      border: 1px solid #cbded2;
+      border-radius: 30px;
+      padding: 8px 16px;
+      font-size: 0.8rem;
+      color: #42634f;
+      cursor: pointer;
+      transition: all 0.2s;
+      font-weight: 600;
+      margin-left: auto;
+    }
+
+    .reset-btn:active {
+      background: #e2f0e7;
+    }
+
+    .footer-note {
+      margin-top: 20px;
+      text-align: center;
+      font-size: 0.75rem;
+      color: #6b8476;
+    }
+
+    /* 暗色模式支持 */
+    @media (prefers-color-scheme: dark) {
+      body {
+        background: linear-gradient(145deg, #1a2e22 0%, #0f1f16 100%);
+      }
+      .app-container {
+        background: #1e2f25;
+        border-color: rgba(255, 255, 255, 0.1);
+      }
+      h1 {
+        color: #d4e8da;
+      }
+      .subhead {
+        color: #9bb8a5;
+      }
+      .subhead span {
+        background: #2a4a35;
+        color: #c0dcc9;
+      }
+      .input-area, .food-item {
+        background: #243b2d;
+        border-color: #3a5745;
+      }
+      .food-input, .days-input {
+        background: #1a2e22;
+        border-color: #3a5745;
+        color: #d4e8da;
+      }
+      .food-input:focus, .days-input:focus {
+        border-color: #6ab88a;
+        background: #1f3a2b;
+      }
+      .food-name {
+        color: #d4e8da;
+      }
+      .expiry-date {
+        background: #2a4a35;
+        color: #b0c9b9;
+      }
+      .filter-chip {
+        background: #2a4a35;
+        border-color: #3a5745;
+        color: #c0dcc9;
+      }
+      .filter-chip.active {
+        background: #4c9b6f;
+        color: white;
+      }
+      .delete-btn {
+        color: #7a9a88;
+      }
+      .empty-message {
+        background: #1f3529;
+        border-color: #3a5745;
+        color: #9bb8a5;
+      }
+      .reset-btn {
+        color: #9bb8a5;
+        border-color: #3a5745;
+      }
+      .countdown-badge {
+        background: #1f3529;
+      }
+    }
+  </style>
+</head>
+<body>
+<div class="app-container">
+  <h1>🧊 鲜度管家</h1>
+  <div class="subhead">
+    <span>🥬 冰箱倒计时</span> 避免浪费 · 及时享用
+  </div>
+
+  <div class="input-area">
+    <div class="input-row">
+      <input type="text" id="foodNameInput" class="food-input" placeholder="食物名称，例如：牛奶、菠菜" autocomplete="off">
+      <input type="number" id="daysInput" class="days-input" value="3" min="0" max="365" step="1">
+      <button id="addBtn" class="add-btn">➕ 添加</button>
+    </div>
+    <div style="display: flex; align-items: center; gap: 10px; font-size:0.85rem; color:#3f5b4b;">
+      <label for="daysInput" style="font-weight:500;">⏳ 保鲜天数</label>
+      <span style="flex:1;"></span>
+      <button id="resetFilterBtn" class="reset-btn" title="清除筛选">↺ 全部</button>
+    </div>
+  </div>
+
+  <div class="filter-bar" id="filterBar">
+    <div class="filter-chip active" data-filter="all">全部</div>
+    <div class="filter-chip" data-filter="expired">已过期</div>
+    <div class="filter-chip" data-filter="urgent">3天内</div>
+    <div class="filter-chip" data-filter="warning">3-7天</div>
+    <div class="filter-chip" data-filter="safe">7天以上</div>
+  </div>
+
+  <div id="foodListContainer" class="food-list">
+    <!-- 动态渲染 -->
+  </div>
+  <div class="footer-note">
+    ⏰ 倒计时自动更新 · 数据保存在本地
+  </div>
+</div>
+
+<script>
+  (function() {
+    // ---------- 数据存储 ----------
+    const STORAGE_KEY = 'fridge_food_timer_app';
+    let foods = [];
+
+    // ---------- Service Worker 注册 ----------
+    if ('serviceWorker' in navigator) {
+      window.addEventListener('load', () => {
+        navigator.serviceWorker.register('./sw.js')
+          .then(registration => {
+            console.log('ServiceWorker 注册成功:', registration.scope);
+          })
+          .catch(err => {
+            console.log('ServiceWorker 注册失败:', err);
+          });
+      });
+    }
+
+    // ---------- 工具函数 ----------
+    function loadFoodsFromStorage() {
+      try {
+        const stored = localStorage.getItem(STORAGE_KEY);
+        if (stored) {
+          const parsed = JSON.parse(stored);
+          if (Array.isArray(parsed)) {
+            foods = parsed.filter(item => item && item.name && typeof item.expiryDate === 'number' && item.id);
+            return;
+          }
+        }
+      } catch (e) {
+        console.warn('读取存储失败', e);
+      }
+      // 默认演示数据
+      const now = Date.now();
+      const demoFoods = [
+        { id: 'demo1', name: '🥛 牛奶', expiryDate: now + 2 * 24 * 60 * 60 * 1000 },
+        { id: 'demo2', name: '🥬 菠菜', expiryDate: now + 5 * 24 * 60 * 60 * 1000 },
+        { id: 'demo3', name: '🍅 番茄', expiryDate: now + 10 * 24 * 60 * 60 * 1000 },
+        { id: 'demo4', name: '🍗 鸡胸肉', expiryDate: now - 1 * 24 * 60 * 60 * 1000 },
+        { id: 'demo5', name: '🧀 奶酪', expiryDate: now + 1 * 24 * 60 * 60 * 1000 },
+      ];
+      foods = demoFoods;
+      saveFoodsToStorage();
+    }
+
+    function saveFoodsToStorage() {
+      try {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(foods));
+      } catch (e) {
+        console.error('保存失败', e);
+      }
+    }
+
+    function generateId() {
+      return Date.now().toString(36) + Math.random().toString(36).substr(2, 6);
+    }
+
+    function getRemainingMs(expiryDate) {
+      return expiryDate - Date.now();
+    }
+
+    function formatCountdown(ms) {
+      const absMs = Math.abs(ms);
+      const totalMinutes = Math.floor(absMs / (1000 * 60));
+      const days = Math.floor(totalMinutes / (60 * 24));
+      const hours = Math.floor((totalMinutes % (60 * 24)) / 60);
+      const minutes = totalMinutes % 60;
+
+      if (ms < 0) {
+        return `已过期 ${days}天${hours}小时${minutes}分`;
+      } else {
+        return `剩余 ${days}天${hours}小时${minutes}分`;
+      }
+    }
+
+    function getStatusCategory(ms) {
+      if (ms < 0) return 'expired';
+      const days = ms / (1000 * 60 * 60 * 24);
+      if (days <= 3) return 'urgent';
+      if (days <= 7) return 'warning';
+      return 'safe';
+    }
+
+    function getBadgeClass(ms) {
+      const cat = getStatusCategory(ms);
+      switch (cat) {
+        case 'expired': return 'expired';
+        case 'urgent': return 'urgent';
+        case 'warning': return 'warning';
+        case 'safe': return 'safe';
+        default: return 'safe';
+      }
+    }
+
+    function formatExpiryDate(timestamp) {
+      const date = new Date(timestamp);
+      const year = date.getFullYear();
+      const month = String(date.getMonth() + 1).padStart(2, '0');
+      const day = String(date.getDate()).padStart(2, '0');
+      const hours = String(date.getHours()).padStart(2, '0');
+      const minutes = String(date.getMinutes()).padStart(2, '0');
+      return `${year}-${month}-${day} ${hours}:${minutes}`;
+    }
+
+    // ---------- 渲染函数 ----------
+    let currentFilter = 'all';
+
+    function renderFoodList() {
+      const container = document.getElementById('foodListContainer');
+      if (!container) return;
+
+      const sortedFoods = [...foods].sort((a, b) => a.expiryDate - b.expiryDate);
+      const filteredFoods = sortedFoods.filter(food => {
+        const ms = getRemainingMs(food.expiryDate);
+        const cat = getStatusCategory(ms);
+        if (currentFilter === 'all') return true;
+        return cat === currentFilter;
+      });
+
+      if (filteredFoods.length === 0) {
+        container.innerHTML = `<div class="empty-message">🍽️ 暂无食物记录<br><span style="font-size:0.8rem;">添加一些食材开始倒计时吧</span></div>`;
+        return;
+      }
+
+      let html = '';
+      filteredFoods.forEach(food => {
+        const ms = getRemainingMs(food.expiryDate);
+        const badgeClass = getBadgeClass(ms);
+        const countdownText = formatCountdown(ms);
+        const expiryStr = formatExpiryDate(food.expiryDate);
+
+        html += `
+          <div class="food-item" data-id="${food.id}">
+            <div class="food-info">
+              <div class="food-name">${escapeHtml(food.name)}</div>
+              <span class="expiry-date">📅 ${expiryStr}</span>
+              <div class="countdown-badge ${badgeClass}">
+                ⏳ ${countdownText}
+              </div>
+            </div>
+            <button class="delete-btn" data-id="${food.id}" aria-label="删除食物">✕</button>
+          </div>
+        `;
+      });
+
+      container.innerHTML = html;
+
+      container.querySelectorAll('.delete-btn').forEach(btn => {
+        btn.addEventListener('click', (e) => {
+          e.stopPropagation();
+          const id = btn.getAttribute('data-id');
+          deleteFoodById(id);
+        });
+      });
+    }
+
+    function escapeHtml(unsafe) {
+      return unsafe.replace(/[&<>"']/g, function(m) {
+        if (m === '&') return '&amp;';
+        if (m === '<') return '&lt;';
+        if (m === '>') return '&gt;';
+        if (m === '"') return '&quot;';
+        if (m === "'") return '&#039;';
+        return m;
+      });
+    }
+
+    function deleteFoodById(id) {
+      foods = foods.filter(f => f.id !== id);
+      saveFoodsToStorage();
+      renderFoodList();
+    }
+
+    function addFood(name, days) {
+      const trimmedName = name.trim();
+      if (!trimmedName) {
+        alert('请输入食物名称');
+        return false;
+      }
+      const daysNum = Number(days);
+      if (isNaN(daysNum) || daysNum < 0) {
+        alert('保鲜天数必须大于等于0');
+        return false;
+      }
+
+      const now = Date.now();
+      const expiryTimestamp = now + daysNum * 24 * 60 * 60 * 1000;
+
+      const newFood = {
+        id: generateId(),
+        name: trimmedName,
+        expiryDate: expiryTimestamp,
+      };
+      foods.push(newFood);
+      saveFoodsToStorage();
+      renderFoodList();
+      return true;
+    }
+
+    function updateFilterButtons() {
+      const chips = document.querySelectorAll('.filter-chip');
+      chips.forEach(chip => {
+        const filter = chip.getAttribute('data-filter');
+        if (filter === currentFilter) {
+          chip.classList.add('active');
+        } else {
+          chip.classList.remove('active');
+        }
+      });
+    }
+
+    function setFilter(filter) {
+      currentFilter = filter;
+      updateFilterButtons();
+      renderFoodList();
+    }
+
+    // ---------- 事件绑定 ----------
+    function initEvents() {
+      const addBtn = document.getElementById('addBtn');
+      const nameInput = document.getElementById('foodNameInput');
+      const daysInput = document.getElementById('daysInput');
+
+      addBtn.addEventListener('click', () => {
+        const success = addFood(nameInput.value, daysInput.value);
+        if (success) {
+          nameInput.value = '';
+          daysInput.value = '3';
+          nameInput.focus();
+        }
+      });
+
+      nameInput.addEventListener('keypress', (e) => {
+        if (e.key === 'Enter') {
+          e.preventDefault();
+          addBtn.click();
+        }
+      });
+      daysInput.addEventListener('keypress', (e) => {
+        if (e.key === 'Enter') {
+          e.preventDefault();
+          addBtn.click();
+        }
+      });
+
+      const filterBar = document.getElementById('filterBar');
+      filterBar.addEventListener('click', (e) => {
+        const chip = e.target.closest('.filter-chip');
+        if (chip) {
+          const filter = chip.getAttribute('data-filter');
+          if (filter) {
+            setFilter(filter);
+          }
+        }
+      });
+
+      const resetFilterBtn = document.getElementById('resetFilterBtn');
+      resetFilterBtn.addEventListener('click', () => {
+        setFilter('all');
+      });
+    }
+
+    function startAutoRefresh() {
+      setInterval(() => {
+        renderFoodList();
+      }, 30000);
+
+      document.addEventListener('visibilitychange', () => {
+        if (!document.hidden) {
+          renderFoodList();
+        }
+      });
+    }
+
+    // ---------- 初始化 ----------
+    function initApp() {
+      loadFoodsFromStorage();
+      renderFoodList();
+      updateFilterButtons();
+      initEvents();
+      startAutoRefresh();
+    }
+
+    initApp();
+  })();
+</script>
+</body>
+</html>
